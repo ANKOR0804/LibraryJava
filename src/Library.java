@@ -5,6 +5,7 @@ public class Library {
     private final Map<Integer, Reader> readers = new HashMap<>();
     private final Map<Integer, Integer> borrowedBooks = new HashMap<>();
     private final Set<String> emails = new HashSet<>();
+    private final Map<Integer, Queue<Integer>> waitingQueues = new HashMap<>();
 
     public void addBook (Book book) {
         if (books.containsKey(book.getId())) {
@@ -26,6 +27,8 @@ public class Library {
         if (books.remove(id) == null) {
             throw new IllegalArgumentException("Книгу не знайдено");
         }
+
+        waitingQueues.remove(id);
     }
 
     public List<Book> findBooksByAuthor(String author) {
@@ -69,6 +72,12 @@ public class Library {
         }
 
         emails.remove(reader.getEmail());
+
+        for (Queue<Integer> queue : waitingQueues.values()) {
+            queue.remove(id);
+        }
+
+        waitingQueues.values().removeIf(queue -> queue.isEmpty());
     }
 
     public List<Reader> getAllReaders() {
@@ -88,15 +97,7 @@ public class Library {
             throw new IllegalArgumentException("Книга вже видана");
         }
 
-        int count = 0;
-
-        for (int id : borrowedBooks.values()) {
-            if (id == readerId) {
-                count++;
-            }
-        }
-
-        if (count >= 3) {
+        if (countBorrowedBooks(readerId) >= 3) {
             throw new IllegalArgumentException("Вже видано 3 книги");
         }
 
@@ -123,6 +124,24 @@ public class Library {
         }
 
         borrowedBooks.remove(bookId);
+
+        Queue<Integer> queue = waitingQueues.get(bookId);
+
+        while (queue != null && !queue.isEmpty()) {
+            int nextReaderId = queue.peek();
+
+            if (countBorrowedBooks(nextReaderId) < 3) {
+                borrowBook(bookId, nextReaderId);
+                queue.poll();
+                break;
+            } else {
+                queue.poll();
+            }
+        }
+
+        if (queue != null && queue.isEmpty()) {
+            waitingQueues.remove(bookId);
+        }
     }
 
     public List<Book> getAvailableBooks() {
@@ -135,5 +154,49 @@ public class Library {
         }
 
         return result;
+    }
+
+    public void joinWaitingQueue(int bookId, int readerId) {
+        if (!books.containsKey(bookId)) {
+            throw new IllegalArgumentException("Книгу не знайдено");
+        }
+
+        if (!readers.containsKey(readerId)) {
+            throw new IllegalArgumentException("Читача не знайдено");
+        }
+
+        if (!borrowedBooks.containsKey(bookId)) {
+            throw new IllegalArgumentException("Книга доступна для видачі");
+        }
+
+        int borrowerId = borrowedBooks.get(bookId);
+
+        if (borrowerId == readerId) {
+            throw new IllegalArgumentException("Книга вже у вас");
+        }
+
+        if (!waitingQueues.containsKey(bookId)) {
+            waitingQueues.put(bookId, new ArrayDeque<>());
+        }
+
+        Queue<Integer> queue = waitingQueues.get(bookId);
+
+        if (queue.contains(readerId)) {
+            throw new IllegalArgumentException("Читач вже у черзі");
+        }
+
+        queue.offer(readerId);
+    }
+
+    private int countBorrowedBooks(int readerId) {
+        int count = 0;
+
+        for (int id : borrowedBooks.values()) {
+            if (id == readerId) {
+                count++;
+            }
+        }
+
+        return count;
     }
 }
