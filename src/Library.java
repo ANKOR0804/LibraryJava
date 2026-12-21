@@ -6,6 +6,7 @@ public class Library {
     private final Map<Integer, Integer> borrowedBooks = new HashMap<>();
     private final Set<String> emails = new HashSet<>();
     private final Map<Integer, Queue<Integer>> waitingQueues = new HashMap<>();
+    private final Map<Integer, Integer> bookBorrowCounts = new HashMap<>();
 
     public void addBook (Book book) {
         if (books.containsKey(book.getId())) {
@@ -29,6 +30,7 @@ public class Library {
         }
 
         waitingQueues.remove(id);
+        bookBorrowCounts.remove(id);
     }
 
     public List<Book> findBooksByAuthor(String author) {
@@ -160,6 +162,7 @@ public class Library {
         }
 
         borrowedBooks.put(bookId, readerId);
+        bookBorrowCounts.put(bookId, bookBorrowCounts.getOrDefault(bookId, 0) + 1);
     }
 
     public void returnBook(int bookId, int readerId) {
@@ -256,5 +259,62 @@ public class Library {
         }
 
         return count;
+    }
+
+    public Map<String, Integer> countBooksByGenre() {
+        Map<String, Integer> booksCount = new HashMap<>();
+
+        for (Book book : books.values()) {
+            String genre = book.getGenre();
+            booksCount.put(genre, booksCount.getOrDefault(genre, 0) + 1);
+        }
+
+        return booksCount;
+    }
+
+    public Book getMostPopularBook() {
+        int maxCount = 0;
+        int mostPopularBookId = 0;
+
+        for (Map.Entry<Integer, Integer> entry : bookBorrowCounts.entrySet()) {
+            if (maxCount < entry.getValue()) {
+                maxCount = entry.getValue();
+                mostPopularBookId = entry.getKey();
+            }
+        }
+
+        return books.get(mostPopularBookId);
+    }
+
+    public void showStatistics() {
+        System.out.println("=== Статистика бібліотеки ===");
+
+        System.out.println("Всього книг: " + books.size());
+        System.out.println("Доступних книг: " + (books.size() - borrowedBooks.size()));
+        System.out.println("Виданих книг: " + borrowedBooks.size());
+        System.out.println("Зареєстрованих читачів: " + readers.size());
+        System.out.println("Читачів з виданими книгами: " + getReadersWithBorrowedBooks().size());
+
+        int totalBorrows = 0;
+        for (Integer count : bookBorrowCounts.values()) {
+            totalBorrows += count;
+        }
+
+        System.out.println("Всього видач наявних книг: " + totalBorrows);
+        System.out.println("\nКількість книг за жанрами:");
+
+        Map<String, Integer> countsByGenre = countBooksByGenre();
+        for (Map.Entry<String, Integer> entry : countsByGenre.entrySet()) {
+            System.out.println(entry.getKey() + ": " + entry.getValue());
+        }
+
+        Book mostPopularBook = getMostPopularBook();
+
+        if (mostPopularBook != null) {
+            System.out.println("\nНайпопулярніша книга: " + mostPopularBook.getTitle());
+            System.out.println("Кількість видач: " + bookBorrowCounts.get(mostPopularBook.getId()));
+        } else {
+            System.out.println("\nЖодна книга ще не видавалася.");
+        }
     }
 }
