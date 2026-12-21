@@ -43,6 +43,64 @@ public class Library {
         return result;
     }
 
+    public List<Book> findBooksByGenre(String genre) {
+        List<Book> result = new ArrayList<>();
+
+        for (Book book : books.values()) {
+            if (book.getGenre().equalsIgnoreCase(genre)) {
+                result.add(book);
+            }
+        }
+
+        return result;
+    }
+
+    public List<Book> findBooksByYearRange(int fromYear, int toYear) {
+        if (fromYear <= 0 || toYear <= 0 || fromYear > toYear) {
+            throw new IllegalArgumentException("Некоректний діапазон років");
+        }
+
+        List<Book> result = new ArrayList<>();
+
+        for (Book book : books.values()) {
+            if (book.getPublicationYear() >= fromYear && book.getPublicationYear() <= toYear) {
+                result.add(book);
+            }
+        }
+
+        return result;
+    }
+
+    public List<Book> findBooksByTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Некоректна назва");
+        }
+
+        List<Book> result = new ArrayList<>();
+        String findTitle = title.toLowerCase();
+
+        for (Book book : books.values()) {
+            if (book.getTitle().toLowerCase().contains(findTitle)) {
+                result.add(book);
+            }
+        }
+
+        return result;
+    }
+
+    public List<Reader> getReadersWithBorrowedBooks() {
+        List<Reader> result = new ArrayList<>();
+
+        Set<Integer> readersId = new HashSet<>(borrowedBooks.values());
+
+        for (Integer readerId : readersId) {
+            Reader reader = readers.get(readerId);
+            result.add(reader);
+        }
+
+        return result;
+    }
+
     public void registerReader(Reader reader) {
         if (readers.containsKey(reader.getId())) {
             throw new IllegalArgumentException("Читач з таким ID вже існує");
